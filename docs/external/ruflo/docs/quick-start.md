@@ -66,19 +66,17 @@ The actually-working pattern: from inside a Claude Code session in the project, 
 
 In a Claude Code session, you can ask:
 
-> "Use the Task tool with subagent_type matching .claude/agents/v3/security-auditor.md to analyze [topic]. Have it write its findings to a file."
+> "Use the Task tool with subagent_type matching .claude/agents/security/security-auditor.md to analyze [topic]. Have it write its findings to a file."
 
 The subagent loads the agent persona (which includes pre-hooks for CVE search, OWASP pattern lookup, ReasoningBank memory queries), produces its analysis, and reports back.
 
 For multi-agent pipelines, see [Lessons learned — the pattern that actually worked](./lessons-learned#the-pattern-that-actually-worked).
 
-## What to skip until you've used it
+## What to know about before using
 
-- `ruflo autopilot run` — there's no `run` subcommand. The valid subcommands are `status / enable / disable / config / reset / log / learn / history / predict / check`.
-- `ruflo agent spawn --task "..."` — registers the agent but the task stays unassigned and the agent stays idle.
-- `ruflo hive-mind spawn --claude` — launches a Claude Code subprocess but `--dangerously-skip-permissions` doesn't propagate; the subprocess gets `permissionMode: default` and Write operations get blocked.
-
-These features exist but didn't reliably produce work for us in May 2026 on `ruflo@3.7.0-alpha.39`. Your mileage may vary; we revisit when versions move.
+- `ruflo autopilot run` — **does not exist as a subcommand.** Verified in [upstream source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/autopilot.ts): the registered subcommands are `status / enable / disable / config / reset / log / learn / history / predict / check`. To trigger an iteration manually, use `ruflo autopilot check`.
+- `ruflo agent spawn --task "..."` — **the CLI persists `--task` to agent config and calls `agent_spawn`, but never calls `agent_execute`** ([source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/agent.ts)). So the task IS recorded, but no actual work runs until something downstream picks up the agent (Claude Code's Task tool, an MCP client, etc.). Treat `agent spawn` as a registration call, not a dispatch call.
+- `ruflo hive-mind spawn --claude` — **does propagate** `--dangerously-skip-permissions` when you pass it explicitly to the `ruflo` command, and `--no-auto-permissions` is not set ([source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/hive-mind.ts)). Our earlier docs said it didn't propagate; that was likely an incomplete test on our side. If you still hit `permissionMode: default` after passing the flag, check for `--no-auto-permissions` in your config and consider filing an upstream issue with a minimal repro. Note also the unrelated [#1780](https://github.com/ruvnet/ruflo/issues/1780) where `--mcp-config` slurped the prompt — that one was closed 2026-05-06.
 
 ## Next
 

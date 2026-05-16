@@ -49,7 +49,7 @@ The daemon's worker pool runs periodic tasks (map, audit, optimize, consolidate,
 | `npx -y -p ruflo -- ruflo route task "describe task"` | Pick best agent for a task | Router knows only 8 generic types (coder, tester, reviewer, architect, researcher, optimizer, debugger, documenter); the v3/* specialized types aren't reachable through `route` |
 | `npx -y -p ruflo -- ruflo route list-agents` | List the 8 router-known types |
 
-The CLI inconsistency: `agent spawn -t <type>` accepts all 98 specialized types from `.claude/agents/`, but `route task --agent <type>` only routes to 8 generic ones. Use the spawn list if you need a specialized agent.
+The CLI inconsistency: `agent spawn -t <type>` accepts all 98 specialized types from `.claude/agents/<category>/`, but `route task --agent <type>` only routes to 8 generic ones. Use the spawn list if you need a specialized agent.
 
 ## Hive-mind
 

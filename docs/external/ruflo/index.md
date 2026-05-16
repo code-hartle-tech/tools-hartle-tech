@@ -25,16 +25,15 @@
 
 ## What ruflo gives you (in our usage)
 
-- **A library of pre-defined "agent personas"** (`security-auditor`, `system-architect`, `researcher`, `tester`, `reviewer`, etc.) in `.claude/agents/v3/*.md`. These work as `subagent_type` values for Claude Code's native Agent tool. **This is the most useful part.**
+- **A library of pre-defined "agent personas"** (`security-auditor`, `system-architect`, `researcher`, `tester`, `reviewer`, etc.) in `.claude/agents/<category>/*.md` — categories like `core/`, `development/`, `consensus/`, `security/`, `devops/`, etc. (98 files in our medusa install at `v3.7.0-alpha.39`; upstream docs cite "87 documented" types.) These work as `subagent_type` values for Claude Code's native Agent tool. **This is the most useful part.**
 - **A vector memory store** (`ruvector.db`) — useful when you want cross-session pattern learning.
 - **A daemon-based background-worker tier** (map, audit, optimize, consolidate, testgaps) — periodic workers that try to run when system resources allow. We've found this to defer aggressively under load.
 - **An MCP server** (`mcp__ruflo__*`) — optional, autoStart=false by default. When started, exposes ruflo's coordination primitives as MCP tools inside Claude Code.
 
 ## What ruflo doesn't do (in our experience)
 
-- **Autonomous unsupervised agent work without an active Claude Code session.** Autopilot is a Stop-hook nag system that re-engages Claude Code; if no Claude session is interacting with the project, the autopilot iteration counter doesn't move.
-- **Reliably dispatch work via `agent spawn` + `--task` alone.** The agent registers and stays idle. Dispatch needs Claude Code's Agent tool with the agent persona as `subagent_type`.
-- **Propagate `--dangerously-skip-permissions` through `hive-mind spawn --claude`.** The spawned subprocess gets `permissionMode: default` and Write tools get blocked.
+- **Autonomous unsupervised agent work without an active Claude Code session.** Autopilot is a Stop-hook driver — `ruflo autopilot enable` registers a `.claude/settings.json` Stop hook that runs `autopilot check` on every Claude Code turn-end; the check returns `{allowStop: false, continueWith: <prompt>}` which the harness uses to re-engage. With no active Claude session, no Stop hook fires, so the iteration counter stays at 0. (Confirmed in the autopilot source: [`v3/@claude-flow/cli/src/commands/autopilot.ts`](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/autopilot.ts).)
+- **Reliably dispatch work via `agent spawn --task` alone.** The CLI calls `agent_spawn` only — the task string is persisted to agent config, but `agent_execute` is never invoked, so no work happens until something downstream (Claude Code's Task tool, an MCP client, or a manual orchestrator) picks it up. ([upstream source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/agent.ts))
 
 See [Lessons learned](./docs/lessons-learned) for the longer story.
 

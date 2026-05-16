@@ -8,11 +8,13 @@ Tested against **ruflo v3.7.0-alpha.39** on macOS.
 
 ## TL;DR — five real things
 
-1. **`ruflo agent spawn --task "..."` registers the agent but doesn't dispatch.** The agent sits in status `idle` with `taskCount: 0`. The `--task` flag stores the task string in `config` but no Task entity gets created and no agent execution begins. ↗ upstream: [ruvnet/ruflo#1448](https://github.com/ruvnet/ruflo/issues/1448) — *agent_spawn results not retrievable* (closed 2026-04-02; we observed the underlying behavior again on v3.7.0-alpha.39).
-2. **`ruflo autopilot run` is not a real subcommand.** It exists in some docs and examples, but the actual valid subcommands are `status / enable / disable / config / reset / log / learn / history / predict / check`. If you type `autopilot run "..."`, it ignores your task string and prints the help text. ↗ upstream: no matching issue at time of writing; if you hit this, please file one and add the link here.
-3. **Autopilot is a Stop-hook nag system, not a background runner.** It re-engages Claude Code when a Stop hook fires; with no active Claude session, the iteration counter stays at 0. ↗ related upstream context: [ruvnet/ruflo#1700](https://github.com/ruvnet/ruflo/issues/1700) — *5 'real-implementations' features broken or cosmetic end-to-end* (closed 2026-05-04; documents the broader pattern of CLI-reports-success-without-doing-work, of which autopilot's no-active-session no-op is a flavor).
-4. **`hive-mind spawn --claude` doesn't propagate `--dangerously-skip-permissions`** to the inner `claude` subprocess. The subprocess inherits `permissionMode: default`, then any Write tool call blocks waiting for a permission grant that can't be given non-interactively, and the subprocess dies. ↗ upstream: [ruvnet/ruflo#1780](https://github.com/ruvnet/ruflo/issues/1780) — *hive-mind spawn --claude fails: --mcp-config slurps the prompt (ENAMETOOLONG)* (closed 2026-05-06; root cause is `--mcp-config` slurping the prompt, manifests on our side as the permissions error because the prompt — which should have included the bypass instruction — is consumed as a file path).
-5. **The CLI surface is inconsistent** between `agent spawn` (98 specialized agent types from `.claude/agents/v3/*.md`) and `route task --agent` (8 generic types only). Specialized types reachable via spawn aren't reachable via route. ↗ upstream: no matching issue at time of writing; this is more an API-design inconsistency than a "bug" per se.
+> **Audit note (2026-05-16):** This page has been audited against the actual `ruvnet/ruflo` source — two of our original five claims needed correction. The version below is the corrected version. See [Audit log](#audit-log) at the bottom for what changed and why.
+
+1. **`ruflo agent spawn --task "..."` registers the agent but doesn't dispatch.** Per [upstream source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/agent.ts), the CLI calls `agent_spawn` only — the task string IS persisted to agent config, but `agent_execute` (the function that actually runs the agent against the LLM) is never invoked. So the agent sits `idle / taskCount: 0` until something downstream (Claude Code's Task tool, an MCP client, the autopilot loop) picks up the work. ↗ upstream: [ruvnet/ruflo#1448](https://github.com/ruvnet/ruflo/issues/1448) — *agent_spawn results not retrievable* (closed 2026-04-02; the dispatch-side gap is still observable on v3.7.0-alpha.39).
+2. **`ruflo autopilot run` is not a real subcommand.** Per [upstream source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/autopilot.ts), the registered subcommands are `status / enable / disable / config / reset / log / learn / history / predict / check`. To trigger an iteration manually, use `ruflo autopilot check`. If you type `autopilot run "..."`, the CLI argv parser doesn't match any subcommand and prints help. ↗ upstream: no matching issue at time of writing; if you file one, link here.
+3. **Autopilot is a Stop-hook driver, not a background runner.** `ruflo autopilot enable` registers a `.claude/settings.json` Stop hook that calls `autopilot check` on every Claude Code turn-end. The check returns `{allowStop: false, continueWith: <prompt>}`, which Claude Code uses to re-engage. With no active Claude Code session in the project, no Stop hook fires, so the iteration counter stays at 0. Per [upstream source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/autopilot.ts) there is no `setInterval` / cron / worker — autopilot is purely reactive. ↗ design doc: [ADR-072 — autopilot-persistent-completion](https://github.com/ruvnet/ruflo/blob/main/v3/implementation/adrs/ADR-072-autopilot-persistent-completion.md). ↗ related: [ruvnet/ruflo#1700](https://github.com/ruvnet/ruflo/issues/1700).
+4. **`hive-mind spawn --claude` DOES propagate `--dangerously-skip-permissions` when you pass it explicitly.** Our earlier docs said it didn't — that claim was wrong. Per [upstream source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/hive-mind.ts): the spawn path conditionally appends `'--dangerously-skip-permissions'` to `claudeArgs` when `flags['dangerously-skip-permissions'] === true && !flags['no-auto-permissions']`, then `childSpawn('claude', claudeArgs, ...)`. If you saw `permissionMode: default` in the inner subprocess, the likely causes are (a) you didn't pass the flag to the `ruflo` command itself, (b) `--no-auto-permissions` was set in your config, or (c) you hit the unrelated [#1780](https://github.com/ruvnet/ruflo/issues/1780) where `--mcp-config` slurped the prompt (closed 2026-05-06). ↗ related PR tracking long-term direction: [#1599](https://github.com/ruvnet/ruflo/pull/1599) — replace `--dangerously-skip-permissions` with safe tool allowlists.
+5. **The CLI surface is inconsistent** between `agent spawn` and `route task --agent`. Per [route.ts](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/route.ts), the Q-learning router's `AGENT_TYPES` table has exactly **8 entries**: coder, tester, reviewer, architect, researcher, optimizer, debugger, documenter. Per [agents/spawn.md](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/.claude/commands/agents/spawn.md), `agent spawn -t` accepts **87 documented specialized types** backed by 107 `.claude/agents/*.md` definitions upstream (98 files in our medusa install at v3.7.0-alpha.39). Specialized types reachable via spawn aren't reachable via route. ↗ upstream: no matching issue at time of writing.
 
 ## What we tried that didn't work
 
@@ -40,7 +42,9 @@ We initialized a hive-mind, spawned 5 workers, then launched a Claude Code subpr
 
 > "Claude requested permissions to write to /Users/vz/Projects/medusa/research/marauder-deauth-patch-swarm.md, but you haven't granted it yet."
 
-**What went wrong:** the inner `claude` subprocess had `permissionMode: default`, not `bypassPermissions`. The ruflo CLI option `--dangerously-skip-permissions [default: true]` doesn't propagate through to the spawned `claude`. We then re-tried with the flag explicitly passed — the launcher accepted the flag but didn't actually launch `claude` that time (the launch script terminated cleanly after printing the hive config).
+**What we wrote at the time:** that ruflo's `--dangerously-skip-permissions [default: true]` flag wasn't propagating to the spawned `claude`.
+
+**Audit correction (2026-05-16):** that claim turned out to be wrong. The upstream `hive-mind spawn --claude` code path ([source](https://github.com/ruvnet/ruflo/blob/main/v3/@claude-flow/cli/src/commands/hive-mind.ts)) explicitly appends `--dangerously-skip-permissions` to the `claude` argv when `flags['dangerously-skip-permissions'] === true && !flags['no-auto-permissions']`. The most likely real causes for our `permissionMode: default` observation are: (a) we didn't pass the flag to the `ruflo` command on the outer invocation (CLI default is `true` BUT the second-pass invocation may have differed); (b) some interaction with [#1780](https://github.com/ruvnet/ruflo/issues/1780) — `--mcp-config` slurping the prompt — that left the inner `claude` call mis-shaped. We didn't capture the exact outer-CLI argv at the time, so we can't replay it cleanly today.
 
 ### Attempt 5: invoking `claude` directly with the saved hive-mind prompt
 
@@ -70,16 +74,30 @@ With those adaptations, the pattern produced a 31-KB markdown file with 5 Mermai
 
 In our usage today:
 
-- **The agent persona library** at `.claude/agents/v3/*.md`. These work as `subagent_type` values for Claude Code's Agent tool. The `security-auditor`, `system-architect`, `researcher`, `reviewer`, `tester` are the ones we reach for most.
+- **The agent persona library** at `.claude/agents/<category>/*.md`. These work as `subagent_type` values for Claude Code's Agent tool. The `security-auditor`, `system-architect`, `researcher`, `reviewer`, `tester` are the ones we reach for most.
 - **Vector memory** via `ruvector.db` — useful for cross-session pattern learning when we want it.
 - **The daemon's periodic workers** — when system resources let them run, they do useful background analysis (security audit, code map, performance optimization patterns). On a heavily-loaded laptop they defer almost everything; on a fresh-booted machine they're more active.
 
 What we DON'T reach for:
 
 - `autopilot run` (doesn't exist)
-- `agent spawn --task` for direct dispatch (doesn't dispatch)
-- `hive-mind spawn --claude` for autonomous subprocess work (permission propagation bug)
+- `agent spawn --task` for direct dispatch (CLI never calls `agent_execute`)
+- `hive-mind spawn --claude` for autonomous subprocess work (worth a retry post-audit — see audit log; we may have been holding it wrong)
 - The `route task --agent` for specialized agents (only knows 8 generic types)
+
+## Audit log
+
+**2026-05-16 — Source-truth audit (3-agent ruflo scout sweep)**
+
+We ran a 3-agent audit pipeline against this page: one agent read the upstream `ruvnet/ruflo` docs tree, one inventoried our claims, one validated against the actual ruflo source. Changes that resulted:
+
+- **TL;DR #1** (`agent spawn --task`) — softened. The CLI persists the task to agent config (we'd said it was "ignored"); it just doesn't call `agent_execute`. Corrected wording, kept the practical conclusion.
+- **TL;DR #2** (`autopilot run` doesn't exist) — confirmed verbatim against source. No change to claim; added the upstream-source link.
+- **TL;DR #3** (autopilot is Stop-hook driven) — confirmed against source. Added the precise mechanism (`autopilot check` returning `allowStop: false`) + the ADR-072 link.
+- **TL;DR #4** (`--dangerously-skip-permissions` doesn't propagate) — **refuted by source**. The CLI does forward the flag. Our original observation may have been a mis-invocation on the outer ruflo command, or [#1780](https://github.com/ruvnet/ruflo/issues/1780) (since fixed). Section "Attempt 4" updated to reflect this is now-uncertain.
+- **TL;DR #5** (98 vs 8 types) — partially corrected. The router has exactly 8 types (confirmed); the spawn surface advertises 87 documented types per upstream docs, with 107 `.md` files in the upstream repo (98 in our local install). Rewrote with the corrected numbers.
+
+If you find any of these claims still wrong, please open an issue or a PR against [the source for this page](https://github.com/code-hartle-tech/tools-hartle-tech/blob/develop/docs/external/ruflo/docs/lessons-learned.md).
 
 ## Versions
 
