@@ -1,0 +1,80 @@
+/* tools.hartle.tech internal wiki — same palette as external, plus the
+ * TAILNET-ONLY banner above the nav. */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Space+Grotesk:wght@500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+
+:root {
+  --t-primary:      #1E40AF;
+  --t-primary-deep: #1E3A8A;
+  --t-primary-soft: #DBEAFE;
+  --t-accent:       #F59E0B;
+  --t-accent-soft:  #FEF3C7;
+  --t-ink:          #0F172A;
+  --t-stone:        #64748B;
+  --t-stone-light:  #F1F5F9;
+  --t-white:        #FFFFFF;
+  --t-silver:       #E2E8F0;
+
+  --vp-c-brand-1:    var(--t-primary);
+  --vp-c-brand-2:    var(--t-primary-deep);
+  --vp-c-brand-3:    var(--t-primary-deep);
+  --vp-c-brand-soft: var(--t-primary-soft);
+
+  --vp-c-bg:         var(--t-white);
+  --vp-c-bg-alt:     var(--t-stone-light);
+  --vp-c-text-1:     var(--t-ink);
+  --vp-c-text-2:     #334155;
+  --vp-c-text-3:     var(--t-stone);
+  --vp-c-divider:    var(--t-silver);
+
+  --vp-button-brand-bg:           var(--t-primary);
+  --vp-button-brand-hover-bg:     var(--t-primary-deep);
+  --vp-button-brand-text:         var(--t-white);
+
+  --vp-font-family-base: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  --vp-font-family-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+  --vp-font-family-heading: 'Space Grotesk', 'Inter', sans-serif;
+
+  --vp-home-hero-name-color: var(--t-ink);
+}
+
+h1, h2, h3 {
+  font-family: var(--vp-font-family-heading);
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.VPNav::before {
+  content: 'TAILNET-ONLY · INTERNAL WIKI · tools.hartle.tech/<tool>/wiki/';
+  display: block;
+  background: var(--t-accent);
+  color: var(--t-ink);
+  font-family: var(--vp-font-family-mono);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  text-align: center;
+  padding: 7px 12px;
+  position: relative;
+  z-index: 100;
+}
+
+.VPNavBarMenu, .VPNavBarMenuLink, .VPNavBarTitle .title {
+  font-family: var(--vp-font-family-heading);
+  font-weight: 600;
+}
+
+.VPButton.brand {
+  border-radius: 10px;
+  font-weight: 600;
+  font-family: var(--vp-font-family-heading);
+}
+
+hr {
+  border: none;
+  height: 1px;
+  background: linear-gradient(to right, transparent 0%, rgba(30, 64, 175, 0.15) 20%, var(--t-primary) 50%, rgba(30, 64, 175, 0.15) 80%, transparent 100%);
+  opacity: 0.5;
+  margin: 2rem 0;
+}

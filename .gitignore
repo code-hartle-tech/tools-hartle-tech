@@ -1,0 +1,25 @@
+# Editor / OS
+.DS_Store
+.idea/
+.vscode/
+*.swp
+*.swo
+
+# Secrets
+.env
+.env.*
+*.key
+*.pem
+
+# Claude state
+.claude/settings.local.json
+.claude/scheduled_tasks.lock
+.claude/settings.local.json.bak
+
+# VitePress
+docs/node_modules/
+docs/external/.vitepress/dist/
+docs/external/.vitepress/cache/
+docs/internal/.vitepress/dist/
+docs/internal/.vitepress/cache/
+# docs/package-lock.json — intentionally NOT ignored; needed for CI reproducibility

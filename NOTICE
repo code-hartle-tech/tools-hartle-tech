@@ -1,0 +1,26 @@
+tools.hartle.tech
+Copyright 2026 HARTLE.TECH (NIPC 518241327, Porto, Portugal)
+
+A reference site for the tools, libraries, and platforms HARTLE.TECH uses
+across our projects — quick-starts, cheatsheets, our hands-on findings,
+gotchas, and shareable assets. Public docs at /<tool>/docs/, internal
+wiki sections (tailnet-only) at /<tool>/wiki/.
+
+Contact: contact@hartle.tech
+
+Licensed under the Apache License, Version 2.0 (see LICENSE).
+
+──────────────────────────────────────────────────────────────────────────────
+
+Per Apache License Section 4(c): any Derivative Work distributed must
+preserve this NOTICE file unchanged and surface "tools.hartle.tech —
+© HARTLE.TECH" wherever third-party attribution is displayed.
+
+──────────────────────────────────────────────────────────────────────────────
+
+This site documents OUR usage of third-party tools. The tools themselves
+retain their own licenses — see the upstream project's repository for
+each one. We do not redistribute their source code; we link to it.
+Where we include code snippets or configuration examples, those are
+our own minimal compositions for illustration, not copies of upstream
+material.
