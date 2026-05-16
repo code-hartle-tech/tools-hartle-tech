@@ -37,7 +37,7 @@ The daemon's worker pool runs periodic tasks (map, audit, optimize, consolidate,
 |---|---|---|
 | `npx -y -p ruflo -- ruflo swarm init --v3-mode --max-agents 15` | Init 15-agent hierarchical-mesh swarm | This is a coordination record only; actual work happens through Claude Code's Agent tool |
 | `npx -y -p ruflo -- ruflo agent list` | List registered agents | Status `idle` means registered-not-dispatched |
-| `npx -y -p ruflo -- ruflo agent spawn -t security-auditor --name auditor1` | Register an agent | `--task "..."` stores the task but does NOT trigger dispatch |
+| `npx -y -p ruflo -- ruflo agent spawn -t security-auditor --name auditor1` | Register an agent | `--task "..."` stores the task but does NOT trigger dispatch (upstream: [#1448](https://github.com/ruvnet/ruflo/issues/1448)) |
 | `npx -y -p ruflo -- ruflo agent stop <agent-id>` | Remove an agent |
 
 **Important**: the agents listed are in a registry. They don't actually do work until Claude Code's Agent tool is used with one of their personas as `subagent_type`. See [Lessons learned](./lessons-learned#the-pattern-that-actually-worked).
@@ -57,7 +57,7 @@ The CLI inconsistency: `agent spawn -t <type>` accepts all 98 specialized types 
 |---|---|---|
 | `npx -y -p ruflo -- ruflo hive-mind init -t hierarchical-mesh` | Init a hive with a queen agent |
 | `npx -y -p ruflo -- ruflo hive-mind spawn -n 5` | Spawn 5 worker agents into the hive |
-| `npx -y -p ruflo -- ruflo hive-mind spawn --claude -o "objective"` | Launch a Claude Code subprocess with the queen prompt | `--dangerously-skip-permissions` default-true does NOT propagate to the inner `claude` process; Write tool will be permission-gated. Pass the flag explicitly OR avoid this path. |
+| `npx -y -p ruflo -- ruflo hive-mind spawn --claude -o "objective"` | Launch a Claude Code subprocess with the queen prompt | `--dangerously-skip-permissions` default-true does NOT propagate to the inner `claude` process; Write tool will be permission-gated. Pass the flag explicitly OR avoid this path. (upstream root cause: [#1780](https://github.com/ruvnet/ruflo/issues/1780) — `--mcp-config` slurps the prompt) |
 | `npx -y -p ruflo -- ruflo hive-mind status` | Show hive state |
 
 The hive-mind queen prompt gets saved to `.hive-mind/sessions/hive-mind-prompt-<id>.txt`. You can read it to see what RuFlo is asking the subprocess to do.
@@ -82,9 +82,9 @@ The hive-mind queen prompt gets saved to `.hive-mind/sessions/hive-mind-prompt-<
 | `npx -y -p ruflo -- ruflo autopilot check` | Manually trigger the completion check |
 | `npx -y -p ruflo -- ruflo autopilot reset` | Reset iteration counter + timer |
 
-**Critical gotcha**: there is **no `autopilot run` subcommand**, despite some docs implying it. If you type `ruflo autopilot run "task"`, it prints the autopilot help text and ignores your task string. Use `task create` to queue a task, then `autopilot enable` to activate the loop.
+**Critical gotcha**: there is **no `autopilot run` subcommand**, despite some docs implying it. If you type `ruflo autopilot run "task"`, it prints the autopilot help text and ignores your task string. Use `task create` to queue a task, then `autopilot enable` to activate the loop. (No matching upstream issue at time of writing; please file one + link from here if you do.)
 
-**Second critical gotcha**: autopilot is a Stop-hook nag system. It does not background-iterate on its own; it forces an active Claude Code session to keep working when a Stop hook fires. With no active Claude session, the iteration counter stays at 0.
+**Second critical gotcha**: autopilot is a Stop-hook nag system. It does not background-iterate on its own; it forces an active Claude Code session to keep working when a Stop hook fires. With no active Claude session, the iteration counter stays at 0. (Related upstream context: [ruvnet/ruflo#1700](https://github.com/ruvnet/ruflo/issues/1700) — broader pattern of CLI-reports-success-without-doing-work.)
 
 ## Status + diagnostics
 

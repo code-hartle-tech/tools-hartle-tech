@@ -25,6 +25,13 @@ export default defineConfig({
     ['meta', { property: 'og:title', content: 'tools.hartle.tech — HARTLE.TECH tool reference' }],
   ],
 
+  // Unique assetsDir per build so external + internal can co-exist under
+  // the same vhost without /assets/* path collision. Caddy routes
+  // /tools-assets/* → external dist, /wiki-assets/* → internal dist.
+  vite: {
+    build: { assetsDir: 'tools-assets' },
+  },
+
   themeConfig: {
     siteTitle: 'tools.hartle.tech',
 

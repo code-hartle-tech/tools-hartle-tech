@@ -31,6 +31,20 @@ Internal wiki (`<tool>/wiki/`):
 - Tailnet-only access is enforced by Caddy, not by content sanitization
 - Still no secrets (Rule #1)
 
+## Upstream-tracker policy (load-bearing)
+
+Every concrete bug, quirk, or "we hit this and got around it" claim we make about a 3rd-party tool **must link to the matching issue on the tool's VCS** (usually GitHub Issues on the upstream repo). The link serves two purposes:
+
+1. **Source-of-truth for status**: we can see the moment an upstream fixes the bug we're warning about, and update our docs (or delete the warning) the same day.
+2. **Discovery for our readers**: someone hitting the same issue can subscribe to the upstream tracker for resolution updates.
+
+Pattern:
+- "Behavior X" → "↗ upstream: [owner/repo#NNN](url) — *title* (state, date)"
+- If no upstream issue exists: "↗ upstream: no matching issue at time of writing; if you hit this, please file one and add the link here."
+- If the upstream issue is closed but the behavior persists: note that explicitly ("closed YYYY-MM-DD; we observed the underlying behavior again on vX.Y.Z").
+
+Apply this in BOTH the public `<tool>/docs/` and the internal `<tool>/wiki/` halves.
+
 ## Brand
 
 Cool engineering blue (#1E40AF primary, amber accents) + Space Grotesk headings + Inter body + JetBrains Mono. Same font family as DumpSock + Medusa for portfolio cohesion; different color so the visual identity is distinguishable.

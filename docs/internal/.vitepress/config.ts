@@ -29,6 +29,13 @@ export default defineConfig({
     ['meta', { name: 'robots', content: 'noindex,nofollow' }],
   ],
 
+  // Unique assetsDir per build so external + internal can co-exist under
+  // the same vhost. Caddy routes /wiki-assets/* (tailnet-only) → this
+  // internal dist; /tools-assets/* → external dist.
+  vite: {
+    build: { assetsDir: 'wiki-assets' },
+  },
+
   themeConfig: {
     siteTitle: 'tools.hartle.tech — Wiki',
 
