@@ -25,7 +25,10 @@ export default defineConfig({
   ],
 
   head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
     ['meta', { name: 'theme-color', content: '#1E40AF' }],
+    ['meta', { name: 'color-scheme', content: 'light' }],
+    // No OG/twitter — wiki shouldn't generate social previews even if a link leaks.
     ['meta', { name: 'robots', content: 'noindex,nofollow' }],
   ],
 

@@ -21,8 +21,23 @@ export default defineConfig({
   ],
 
   head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' }],
+    ['link', { rel: 'apple-touch-icon', href: '/favicon.svg' }],
+    ['link', { rel: 'mask-icon', href: '/favicon.svg', color: '#1E40AF' }],
     ['meta', { name: 'theme-color', content: '#1E40AF' }],
+    ['meta', { name: 'color-scheme', content: 'light' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:url', content: 'https://tools.hartle.tech/' }],
     ['meta', { property: 'og:title', content: 'tools.hartle.tech — HARTLE.TECH tool reference' }],
+    ['meta', { property: 'og:description', content: "Quick-starts, cheatsheets, gotchas, and lessons-learned for the tools, libraries, and platforms HARTLE.TECH uses across our projects." }],
+    ['meta', { property: 'og:image', content: 'https://tools.hartle.tech/og-card.svg' }],
+    ['meta', { property: 'og:image:width', content: '1200' }],
+    ['meta', { property: 'og:image:height', content: '630' }],
+    ['meta', { property: 'og:site_name', content: 'tools.hartle.tech' }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }],
+    ['meta', { name: 'twitter:title', content: 'tools.hartle.tech — HARTLE.TECH tool reference' }],
+    ['meta', { name: 'twitter:description', content: 'Quick-starts, cheatsheets, gotchas, and lessons-learned — our hands-on findings.' }],
+    ['meta', { name: 'twitter:image', content: 'https://tools.hartle.tech/og-card.svg' }],
   ],
 
   // Unique assetsDir per build so external + internal can co-exist under

@@ -1,0 +1,7 @@
+# Belt-and-suspenders: disallow indexing of any per-tool wiki path
+# (e.g. /ruflo/wiki/, /<future-tool>/wiki/). Caddy already 404s these
+# for public clients; this prevents indexing if a link ever leaks.
+
+User-agent: *
+Disallow: /*/wiki/
+Allow: /
